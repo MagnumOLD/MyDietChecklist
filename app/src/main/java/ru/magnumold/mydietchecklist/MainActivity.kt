@@ -337,6 +337,7 @@ private fun DietApp() {
                     }
                 }
             }
+        }
 
         LaunchedEffect(dialog) {
             if (dialog == "quickFood") {
