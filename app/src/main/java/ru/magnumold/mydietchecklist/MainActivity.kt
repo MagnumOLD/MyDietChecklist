@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -59,6 +60,7 @@ private fun DietApp() {
     var nameInput by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<Long?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
+    var sortingMode by remember { mutableStateOf(false) }
     var showGroups by remember { mutableStateOf(prefs.getBoolean("show_groups", true)) }
     var darkChoice by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
 
@@ -69,6 +71,8 @@ private fun DietApp() {
     val muted = if (dark) Color(0xFF9B9DA5) else Color(0xFF777980)
     val dividerColor = if (dark) Color(0xFF303238) else Color(0xFFE2E3E6)
     val foodCenters = remember { mutableStateMapOf<Long, Float>() }
+    val listState = rememberLazyListState()
+    var listViewport by remember { mutableStateOf<Pair<Float, Float>?>(null) }
 
     fun save() {
         prefs.edit()
@@ -120,8 +124,12 @@ private fun DietApp() {
                             DropdownMenuItem(text = { Text(if (searchOpen) "Закрыть поиск" else "Поиск продуктов") },
                                 leadingIcon = { Icon(Icons.Default.Search, null) },
                                 onClick = { searchOpen = !searchOpen; query = ""; menuOpen = false })
+                            if (!doctorMode) DropdownMenuItem(
+                                text = { Text(if (sortingMode) "Завершить сортировку" else "Изменить порядок") },
+                                onClick = { sortingMode = !sortingMode; menuOpen = false }
+                            )
                             DropdownMenuItem(text = { Text(if (doctorMode) "Вернуться к редактированию" else "Режим врача") },
-                                onClick = { doctorMode = !doctorMode; menuOpen = false })
+                                onClick = { doctorMode = !doctorMode; sortingMode = false; menuOpen = false })
                             DropdownMenuItem(
                                 text = { Text("Отображать группы") },
                                 trailingIcon = {
@@ -157,7 +165,11 @@ private fun DietApp() {
 
                 val filtered = foods.filter { it.name.contains(query.trim(), true) }
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().onGloballyPositioned {
+                        val bounds = it.boundsInRoot()
+                        listViewport = bounds.top to bounds.bottom
+                    },
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
@@ -196,12 +208,11 @@ private fun DietApp() {
                                             }
                                         }
                                     }
-                                    HorizontalDivider(color = dividerColor)
                                 }
                             }
                             if (!group.collapsed || query.isNotBlank()) {
                                 items(groupFoods, key = { it.id }) { food ->
-                                    FoodRow(food, doctorMode, !doctorMode, dark, textColor, muted, dividerColor, foodCenters,
+                                    FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                         centerY = { y -> foodCenters[food.id] = y },
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                         onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = status) else it }) },
@@ -215,7 +226,6 @@ private fun DietApp() {
                             item(key = "ungrouped-heading") {
                                 Text("Без группы", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = textColor,
                                     modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
-                                HorizontalDivider(color = dividerColor)
                             }
                             items(loose, key = { it.id }) { food ->
                                 FoodRow(food, doctorMode, !doctorMode, dark, textColor, muted, dividerColor, foodCenters,
@@ -298,11 +308,14 @@ private fun FoodRow(
     food: Food,
     doctor: Boolean,
     editing: Boolean,
+    sortingEnabled: Boolean,
     dark: Boolean,
     text: Color,
     muted: Color,
     divider: Color,
-    foodCenters: Map<Long, Float>,
+    foodCenters: MutableMap<Long, Float>,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    listViewport: Pair<Float, Float>?,
     centerY: (Float) -> Unit,
     onMove: (Long, Boolean) -> Unit,
     onStatus: (Int) -> Unit,
@@ -313,11 +326,15 @@ private fun FoodRow(
     var dragY by remember { mutableFloatStateOf(0f) }
     var lastTarget by remember { mutableStateOf<Long?>(null) }
 
-    Column(Modifier.fillMaxWidth().onGloballyPositioned { centerY(it.boundsInRoot().center.y) }.padding(vertical = 10.dp)) {
+    DisposableEffect(food.id) {
+        onDispose { foodCenters.remove(food.id) }
+    }
+
+    Column(Modifier.fillMaxWidth().onGloballyPositioned { centerY(it.boundsInRoot().center.y) }.padding(vertical = 9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (editing) {
+            if (sortingEnabled) {
                 Icon(Icons.Default.DragHandle, contentDescription = "Переместить продукт", tint = muted,
-                    modifier = Modifier.padding(end = 8.dp).pointerInput(food.id, editing, foodCenters) {
+                    modifier = Modifier.padding(end = 8.dp).pointerInput(food.id, sortingEnabled) {
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
                                 dragY = foodCenters[food.id] ?: 0f
@@ -328,10 +345,21 @@ private fun FoodRow(
                             onDrag = { change, amount ->
                                 change.consume()
                                 dragY += amount.y
-                                val target = foodCenters.entries.minByOrNull { abs(it.value - dragY) }
-                                if (target != null && target.key != food.id && target.key != lastTarget) {
-                                    lastTarget = target.key
-                                    onMove(target.key, dragY > target.value)
+                                val ordered = foodCenters.entries.sortedBy { it.value }
+                                val currentIndex = ordered.indexOfFirst { it.key == food.id }
+                                if (currentIndex >= 0) {
+                                    val currentCenter = ordered[currentIndex].value
+                                    val next = if (dragY > currentCenter) ordered.getOrNull(currentIndex + 1)
+                                               else ordered.getOrNull(currentIndex - 1)
+                                    if (next != null && next.key != lastTarget &&
+                                        ((dragY > currentCenter && dragY > next.value) || (dragY < currentCenter && dragY < next.value))) {
+                                        lastTarget = next.key
+                                        onMove(next.key, dragY > next.value)
+                                    }
+                                }
+                                listViewport?.let { (top, bottom) ->
+                                    if (dragY < top + 64f) listState.scrollBy(-24f)
+                                    else if (dragY > bottom - 64f) listState.scrollBy(24f)
                                 }
                             }
                         )
@@ -371,7 +399,6 @@ private fun FoodRow(
             }
         }
     }
-    HorizontalDivider(color = divider)
 }
 
 private fun loadGroups(prefs: android.content.SharedPreferences): List<FoodGroup> = runCatching {
