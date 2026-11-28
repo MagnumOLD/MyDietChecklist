@@ -10,7 +10,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -22,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandMore
@@ -44,6 +44,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
@@ -109,6 +112,8 @@ private fun DietApp() {
     var showGroups by remember { mutableStateOf(prefs.getBoolean("show_groups", true)) }
     var darkChoice by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
     var lastAddedGroup by remember { mutableStateOf<Long?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val uiScope = rememberCoroutineScope()
     val quickAddFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -146,9 +151,28 @@ private fun DietApp() {
     }
 
     fun finishQuickAdd() {
-        addQuickFoods(listOf(nameInput))
+        val names = nameInput.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        addQuickFoods(names)
         nameInput = ""
         dialog = ""
+    }
+    fun deleteFood(foodId: Long) {
+        val index = foods.indexOfFirst { it.id == foodId }
+        if (index < 0) return
+        val removed = foods[index]
+        updateFoods(foods.filterNot { it.id == foodId })
+        uiScope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = "Продукт удалён",
+                actionLabel = "Отменить",
+                withDismissAction = true
+            )
+            if (result == SnackbarResult.ActionPerformed && foods.none { it.id == removed.id }) {
+                val restored = foods.toMutableList()
+                restored.add(index.coerceIn(0, restored.size), removed)
+                updateFoods(restored)
+            }
+        }
     }
     fun moveFood(movingId: Long, targetId: Long, insertAfter: Boolean) {
         val moving = foods.firstOrNull { it.id == movingId } ?: return
@@ -246,7 +270,7 @@ private fun DietApp() {
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                         onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                         onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
-                                        onDelete = { updateFoods(foods.filterNot { it.id == food.id }) })
+                                        onDelete = { deleteFood(food.id) })
                                 }
                             }
                         }
@@ -261,8 +285,9 @@ private fun DietApp() {
                                     centerY = { y -> foodCenters[food.id] = y },
                                     onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                     onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
+                                    onRename = { value -> updateFoods(foods.map { if (it.id == food.id) it.copy(name = value) else it }) },
                                     onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = null; dialog = "editFood" },
-                                    onDelete = { updateFoods(foods.filterNot { it.id == food.id }) })
+                                    onDelete = { deleteFood(food.id) })
                             }
                         }
                     } else {
@@ -271,6 +296,7 @@ private fun DietApp() {
                                 centerY = { y -> foodCenters[food.id] = y },
                                 onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                 onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
+                                onRename = { value -> updateFoods(foods.map { if (it.id == food.id) it.copy(name = value) else it }) },
                                 onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
                                 onDelete = { updateFoods(foods.filterNot { it.id == food.id }) })
                         }
@@ -296,6 +322,10 @@ private fun DietApp() {
                                 modifier = Modifier.size(21.dp))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(text = { Text("Новая группа") },
+                                leadingIcon = { Icon(Icons.Default.Add, null) },
+                                onClick = { nameInput = ""; dialog = "group"; menuOpen = false })
+                            HorizontalDivider()
                             DropdownMenuItem(text = { Text("ПОИСК И СПИСОК", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
                             DropdownMenuItem(text = { Text(if (searchOpen) "Закрыть поиск" else "Поиск продуктов") },
                                 leadingIcon = { Icon(Icons.Default.Search, null) },
@@ -333,14 +363,13 @@ private fun DietApp() {
                             modifier = Modifier.size(21.dp))
                     }
                 }
-                if (!readingMode) {
+                if (!readingMode && dialog != "quickFood") {
                     Row(
                         modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 22.dp, bottom = 20.dp)
-                            .pointerInput(Unit) {
-                                detectTapGestures(
-                                    onTap = { dialog = "quickFood"; nameInput = ""; selectedGroup = lastAddedGroup },
-                                    onLongPress = { dialog = "group"; nameInput = "" }
-                                )
+                            .clickable {
+                                dialog = "quickFood"
+                                nameInput = ""
+                                selectedGroup = lastAddedGroup
                             }
                             .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -352,6 +381,77 @@ private fun DietApp() {
                             fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
+                if (!readingMode && dialog == "quickFood") {
+                    Surface(
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 6.dp,
+                        shadowElevation = 6.dp
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = nameInput,
+                                onValueChange = { nameInput = it },
+                                modifier = Modifier.fillMaxWidth().focusRequester(quickAddFocusRequester),
+                                label = { Text("Название продукта") },
+                                placeholder = { Text("Можно вставить несколько строк") },
+                                singleLine = false,
+                                maxLines = 4,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { finishQuickAdd() })
+                            )
+                            var groupExpanded by remember { mutableStateOf(false) }
+                            ExposedDropdownMenuBox(
+                                expanded = groupExpanded,
+                                onExpandedChange = { groupExpanded = !groupExpanded }
+                            ) {
+                                OutlinedTextField(
+                                    value = groups.firstOrNull { it.id == selectedGroup }?.name ?: "Без группы",
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Группа") },
+                                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = groupExpanded,
+                                    onDismissRequest = { groupExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Без группы") },
+                                        onClick = { selectedGroup = null; groupExpanded = false }
+                                    )
+                                    groups.forEach { group ->
+                                        DropdownMenuItem(
+                                            text = { Text(group.name) },
+                                            onClick = { selectedGroup = group.id; groupExpanded = false }
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(onClick = { nameInput = ""; dialog = "" }) { Text("Отмена") }
+                                Button(
+                                    onClick = { finishQuickAdd() },
+                                    enabled = nameInput.lines().any { it.isNotBlank() }
+                                ) { Text("Добавить") }
+                            }
+                        }
+                    }
+                }
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(bottom = 76.dp)
+                )
                 Box(
                     Modifier.align(Alignment.TopCenter)
                         .fillMaxWidth()
@@ -368,11 +468,9 @@ private fun DietApp() {
             }
         }
 
-        if (dialog.isNotEmpty()) {
+        if (dialog.isNotEmpty() && dialog != "quickFood") {
             AlertDialog(
-                onDismissRequest = {
-                    if (dialog == "quickFood") finishQuickAdd() else dialog = ""
-                },
+                onDismissRequest = { dialog = "" },
                 title = { Text(when (dialog) {
                     "food", "quickFood" -> "Добавить продукты"
                     "group" -> "Новая группа"
@@ -383,17 +481,11 @@ private fun DietApp() {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = nameInput,
-                            onValueChange = { value ->
-                                if (dialog == "quickFood" && value.contains('\n')) {
-                                    addQuickFoods(value.split('\n'))
-                                    nameInput = ""
-                                } else nameInput = value
-                            },
-                            modifier = if (dialog == "quickFood") Modifier.fillMaxWidth().focusRequester(quickAddFocusRequester) else Modifier,
-                            label = { Text(if (dialog == "quickFood") "Название продукта" else "Название") },
-                            placeholder = if (dialog == "quickFood") ({ Text("Можно вставить список построчно") }) else null,
-                            singleLine = dialog != "quickFood",
-                            maxLines = if (dialog == "quickFood") 4 else 1
+                            onValueChange = { nameInput = it },
+                            modifier = Modifier,
+                            label = { Text("Название") },
+                            singleLine = true,
+                            maxLines = 1
                         )
                         if (dialog == "food" || dialog == "quickFood" || dialog == "editFood") {
                             var expanded by remember { mutableStateOf(false) }
@@ -414,9 +506,7 @@ private fun DietApp() {
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        if (dialog == "quickFood") {
-                            finishQuickAdd()
-                        } else {
+                        {
                             val value = nameInput.trim()
                             if (value.isNotEmpty()) when (dialog) {
                                 "group" -> updateGroups(groups + FoodGroup(System.currentTimeMillis(), value))
@@ -428,9 +518,7 @@ private fun DietApp() {
                         }
                     }) { Text(if (dialog == "quickFood") "Готово" else "Сохранить") }
                 },
-                dismissButton = { TextButton(onClick = {
-                    if (dialog == "quickFood") finishQuickAdd() else dialog = ""
-                }) { Text(if (dialog == "quickFood") "Закрыть" else "Отмена") } }
+                dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Отмена") } }
             )
         }
     }
@@ -452,10 +540,13 @@ private fun FoodRow(
     centerY: (Float) -> Unit,
     onMove: (Long, Boolean) -> Unit,
     onStatus: (Int) -> Unit,
+    onRename: (String) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
+    var renaming by remember(food.id) { mutableStateOf(false) }
+    var draftName by remember(food.id) { mutableStateOf(food.name) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var lastTarget by remember { mutableStateOf<Long?>(null) }
     val coroutineScope = rememberCoroutineScope()
@@ -499,14 +590,44 @@ private fun FoodRow(
                         )
                     })
             }
-            Text(food.name.uppercase(Locale.ROOT), Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Medium, color = text)
+            if (editing && renaming) {
+                OutlinedTextField(
+                    value = draftName,
+                    onValueChange = { draftName = it },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        val value = draftName.trim()
+                        if (value.isNotEmpty()) onRename(value)
+                        renaming = false
+                    })
+                )
+                IconButton(onClick = {
+                    val value = draftName.trim()
+                    if (value.isNotEmpty()) onRename(value)
+                    renaming = false
+                }, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Default.Check, contentDescription = "Сохранить название", tint = muted)
+                }
+            } else {
+                Text(
+                    food.name.uppercase(Locale.ROOT),
+                    Modifier.weight(1f).clickable(enabled = editing) {
+                        draftName = food.name
+                        renaming = true
+                    },
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = text
+                )
+            }
             if (editing) {
                 Box {
                     IconButton(onClick = { menu = true }, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Default.MoreVert, contentDescription = "Действия с продуктом", tint = muted)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Изменить") }, onClick = { menu = false; onEdit() })
                         DropdownMenuItem(text = { Text("Удалить") }, onClick = { menu = false; onDelete() })
                     }
                 }
