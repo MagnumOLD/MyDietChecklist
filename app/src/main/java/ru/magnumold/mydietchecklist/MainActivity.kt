@@ -75,7 +75,7 @@ private fun DietApp() {
                     Box {
                         IconButton(onClick={ menuOpen=true }) { Icon(Icons.Default.MoreVert, null, tint=textColor) }
                         DropdownMenu(expanded=menuOpen,onDismissRequest={menuOpen=false}) {
-                            DropdownMenuItem(text={Text(if(doctorMode) "Вернуться к редактированию" else "Режим врача")},onClick={doctorMode=false.also { menuOpen=false }; doctorMode=!doctorMode})
+                            DropdownMenuItem(text={Text(if(doctorMode) "Вернуться к редактированию" else "Режим врача")},onClick={ menuOpen=false; doctorMode=!doctorMode })
                             DropdownMenuItem(text={Text("Тема: системная")},onClick={darkChoice="system";menuOpen=false})
                             DropdownMenuItem(text={Text("Светлая тема")},onClick={darkChoice="light";menuOpen=false})
                             DropdownMenuItem(text={Text("Тёмная тема")},onClick={darkChoice="dark";menuOpen=false})
@@ -190,7 +190,7 @@ private fun FoodRow(food: Food, doctor: Boolean, dark: Boolean, surface: Color, 
                     val colors=listOf(Color(0xFF287B50),Color(0xFF9A7624),Color(0xFF3977B7),Color(0xFFB34343))
                     val c=colors[index]
                     Surface(
-                        modifier=Modifier.weight(1f).heightIn(min=38.dp).clickable{onStatus(index)},
+                        modifier=Modifier.weight(1f).heightIn(min=38.dp).clickable(enabled=doctor){onStatus(index)},
                         shape=RoundedCornerShape(9.dp),
                         color=if(selected)c.copy(alpha=if(dark)0.35f else 0.16f) else if(dark)Color(0xFF292B31) else Color(0xFFF0F1F3),
                         border=if(selected) androidx.compose.foundation.BorderStroke(1.dp,c) else null
