@@ -491,7 +491,10 @@ private fun FoodRow(
         Spacer(Modifier.height(7.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
             val hasSelection = food.status >= 0
-            listOf("Можно", "Позже", "Мало", "Нельзя").forEachIndexed { index, label ->
+            val statusLabels = listOf("Можно", "Позже", "Мало", "Нельзя")
+            val statusOrder = if (hasSelection) listOf(food.status) + statusLabels.indices.filter { it != food.status } else statusLabels.indices.toList()
+            statusOrder.forEach { index ->
+                val label = statusLabels[index]
                 val selected = food.status == index
                 val colors = listOf(Color(0xFF287B50), Color(0xFF9A7624), Color(0xFF3977B7), Color(0xFFB34343))
                 val selectedColor = colors[index]
