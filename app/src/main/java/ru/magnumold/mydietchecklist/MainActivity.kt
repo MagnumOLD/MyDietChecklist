@@ -240,7 +240,7 @@ private fun DietApp() {
                         }
                     } else {
                         items(filtered, key = { it.id }) { food ->
-                            FoodRow(food, doctorMode, !doctorMode, dark, textColor, muted, dividerColor, foodCenters,
+                            FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                 centerY = { y -> foodCenters[food.id] = y },
                                 onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                 onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = status) else it }) },
