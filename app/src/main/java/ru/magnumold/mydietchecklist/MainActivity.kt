@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun DietApp() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("diet_data", 0) }
@@ -49,7 +50,7 @@ private fun DietApp() {
     var nameInput by remember { mutableStateOf("") }
     var selectedGroup by remember { mutableStateOf<Long?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
-    var darkChoice by remember { mutableStateOf("system") }
+    var darkChoice by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
     val systemDark = isSystemInDarkTheme()
     val dark = when (darkChoice) { "dark" -> true; "light" -> false; else -> systemDark }
     val bg = if (dark) Color(0xFF101114) else Color(0xFFF6F6F7)
@@ -76,9 +77,9 @@ private fun DietApp() {
                         IconButton(onClick={ menuOpen=true }) { Icon(Icons.Default.MoreVert, null, tint=textColor) }
                         DropdownMenu(expanded=menuOpen,onDismissRequest={menuOpen=false}) {
                             DropdownMenuItem(text={Text(if(doctorMode) "Вернуться к редактированию" else "Режим врача")},onClick={ menuOpen=false; doctorMode=!doctorMode })
-                            DropdownMenuItem(text={Text("Тема: системная")},onClick={darkChoice="system";menuOpen=false})
-                            DropdownMenuItem(text={Text("Светлая тема")},onClick={darkChoice="light";menuOpen=false})
-                            DropdownMenuItem(text={Text("Тёмная тема")},onClick={darkChoice="dark";menuOpen=false})
+                            DropdownMenuItem(text={Text("Тема: системная")},onClick={darkChoice="system";prefs.edit().putString("theme","system").apply();menuOpen=false})
+                            DropdownMenuItem(text={Text("Светлая тема")},onClick={darkChoice="light";prefs.edit().putString("theme","light").apply();menuOpen=false})
+                            DropdownMenuItem(text={Text("Тёмная тема")},onClick={darkChoice="dark";prefs.edit().putString("theme","dark").apply();menuOpen=false})
                         }
                     }
                 }
