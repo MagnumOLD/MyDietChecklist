@@ -170,7 +170,13 @@ private fun DietApp() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box {
-                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(44.dp)) {
+                        IconButton(
+                            onClick = { menuOpen = true },
+                            modifier = Modifier.size(40.dp).background(
+                                if (dark) Color(0xFF202124) else Color(0xFFF1F1F3),
+                                RoundedCornerShape(12.dp)
+                            )
+                        ) {
                             Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = textColor)
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -212,7 +218,10 @@ private fun DietApp() {
                     }
                     IconButton(
                         onClick = { readingMode = !readingMode; sortingMode = false },
-                        modifier = Modifier.size(44.dp)
+                        modifier = Modifier.size(40.dp).background(
+                            if (dark) Color(0xFF202124) else Color(0xFFF1F1F3),
+                            RoundedCornerShape(12.dp)
+                        )
                     ) {
                         Icon(
                             imageVector = if (readingMode) Icons.Default.Edit else Icons.Default.Book,
@@ -322,10 +331,17 @@ private fun DietApp() {
                     }
                 }
                 if (!readingMode) {
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.End) {
-                        Box(
-                            Modifier.size(52.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .background(
+                                    if (dark) Color(0xFF202124) else Color(0xFFF1F1F3),
+                                    RoundedCornerShape(14.dp)
+                                )
                                 .pointerInput(Unit) {
                                     detectTapGestures(
                                         onTap = {
@@ -338,11 +354,18 @@ private fun DietApp() {
                                             nameInput = ""
                                         }
                                     )
-                                },
-                            contentAlignment = Alignment.Center
+                                }
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Добавить продукт; удержать для создания группы",
-                                tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "Добавить продукт; удержать для создания группы",
+                                tint = textColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text("Добавить", color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
