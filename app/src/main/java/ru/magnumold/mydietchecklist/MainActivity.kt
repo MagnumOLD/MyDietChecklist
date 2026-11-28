@@ -167,7 +167,7 @@ private fun DietApp() {
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                 if (searchOpen) {
                     OutlinedTextField(value = query, onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().padding(top = 56.dp, bottom = 10.dp),
+                        modifier = Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 48.dp, bottom = 10.dp),
                         placeholder = { Text("Поиск продуктов") }, singleLine = true)
                 }
 
@@ -179,7 +179,6 @@ private fun DietApp() {
                         listViewport = bounds.top to bounds.bottom
                     },
                     verticalArrangement = Arrangement.spacedBy(0.dp),
-                    contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     if (showGroups) {
                         groups.forEach { group ->
@@ -267,7 +266,7 @@ private fun DietApp() {
 
                 }
                 Row(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 22.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, end = 22.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -317,7 +316,7 @@ private fun DietApp() {
                 }
                 if (!readingMode) {
                     Row(
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 20.dp)
+                        modifier = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = 22.dp, bottom = 20.dp)
                             .pointerInput(Unit) {
                                 detectTapGestures(
                                     onTap = { dialog = "quickFood"; nameInput = ""; selectedGroup = lastAddedGroup },
