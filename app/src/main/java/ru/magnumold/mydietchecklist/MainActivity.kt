@@ -506,17 +506,15 @@ private fun DietApp() {
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        {
-                            val value = nameInput.trim()
-                            if (value.isNotEmpty()) when (dialog) {
-                                "group" -> updateGroups(groups + FoodGroup(System.currentTimeMillis(), value))
-                                "renameGroup" -> updateGroups(groups.map { if (it.id == editingId) it.copy(name = value) else it })
-                                "food" -> updateFoods(foods + Food(System.currentTimeMillis(), value, selectedGroup))
-                                "editFood" -> updateFoods(foods.map { if (it.id == editingId) it.copy(name = value, groupId = selectedGroup) else it })
-                            }
-                            dialog = ""
+                        val value = nameInput.trim()
+                        if (value.isNotEmpty()) when (dialog) {
+                            "group" -> updateGroups(groups + FoodGroup(System.currentTimeMillis(), value))
+                            "renameGroup" -> updateGroups(groups.map { if (it.id == editingId) it.copy(name = value) else it })
+                            "food" -> updateFoods(foods + Food(System.currentTimeMillis(), value, selectedGroup))
+                            "editFood" -> updateFoods(foods.map { if (it.id == editingId) it.copy(name = value, groupId = selectedGroup) else it })
                         }
-                    }) { Text(if (dialog == "quickFood") "Готово" else "Сохранить") }
+                        dialog = ""
+                    }) { Text("Сохранить") }
                 },
                 dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Отмена") } }
             )
