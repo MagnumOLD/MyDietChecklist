@@ -99,7 +99,7 @@ private fun DietApp() {
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val dark = when (darkChoice) { "dark" -> true; "light" -> false; else -> systemDark }
     val bg = if (dark) Color(0xFF000000) else Color(0xFFFFFFFF)
-    val textColor = if (dark) Color(0xFFFFFFFF) else Color(0xFF000000)
+    val textColor = if (dark) Color(0xFFE5E5E5) else Color(0xFF000000)
     val muted = Color(0xFF8E8E93)
     val dividerColor = if (dark) Color(0xFF303238) else Color(0xFFE2E3E6)
     val foodCenters = remember { mutableStateMapOf<Long, Float>() }
@@ -422,7 +422,7 @@ private fun FoodRow(
                     modifier = Modifier.weight(1f).heightIn(min = 34.dp).clickable(enabled = doctor) { onStatus(if (selected) -1 else index) },
                     shape = RoundedCornerShape(6.dp),
                     color = if (selected) selectedColor.copy(alpha = if (dark) 0.34f else 0.15f)
-                    else if (dark) Color(0xFF24262B) else Color(0xFFEDEEF0),
+                    else if (dark) Color(0xFF0D0E10) else Color(0xFFEDEEF0),
                     border = if (selected) BorderStroke(1.dp, selectedColor) else null
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 1.dp, vertical = 5.dp)) {
