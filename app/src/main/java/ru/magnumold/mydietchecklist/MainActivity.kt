@@ -498,19 +498,19 @@ private fun FoodRow(
                     modifier = Modifier.weight(1f).heightIn(min = 34.dp).clickable(enabled = doctor) { onStatus(if (selected) -1 else index) },
                     shape = RoundedCornerShape(6.dp),
                     color = when {
-                        selected && dark -> selectedColor
+                        selected && dark -> selectedColor.copy(alpha = 0.56f)
                         selected -> selectedColor.copy(alpha = 0.15f)
-                        dark -> Color(0xFF171819)
+                        dark -> selectedColor.copy(alpha = 0.18f)
                         else -> Color(0xFFEDEEF0)
                     },
                     border = if (selected && !dark) BorderStroke(1.dp, selectedColor) else null
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 1.dp, vertical = 5.dp)) {
-                        Text(label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        Text(label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                             color = when {
-                                selected && dark -> Color(0xFFF2F2F2)
+                                selected && dark -> Color(0xFFE0E0E0)
                                 selected -> selectedColor
-                                dark -> Color(0xFF62646A)
+                                dark -> selectedColor.copy(alpha = 0.72f)
                                 else -> muted
                             })
                     }
