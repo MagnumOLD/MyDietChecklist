@@ -29,6 +29,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +39,33 @@ import org.json.JSONObject
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import java.util.Locale
+
+private val InterFamily = FontFamily(
+    Font(R.font.inter_variable, weight = FontWeight.Normal),
+    Font(R.font.inter_variable, weight = FontWeight.Medium),
+    Font(R.font.inter_variable, weight = FontWeight.SemiBold),
+    Font(R.font.inter_variable, weight = FontWeight.Bold)
+)
+
+private val InterTypography = Typography().let { base ->
+    Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = InterFamily),
+        displayMedium = base.displayMedium.copy(fontFamily = InterFamily),
+        displaySmall = base.displaySmall.copy(fontFamily = InterFamily),
+        headlineLarge = base.headlineLarge.copy(fontFamily = InterFamily),
+        headlineMedium = base.headlineMedium.copy(fontFamily = InterFamily),
+        headlineSmall = base.headlineSmall.copy(fontFamily = InterFamily),
+        titleLarge = base.titleLarge.copy(fontFamily = InterFamily),
+        titleMedium = base.titleMedium.copy(fontFamily = InterFamily),
+        titleSmall = base.titleSmall.copy(fontFamily = InterFamily),
+        bodyLarge = base.bodyLarge.copy(fontFamily = InterFamily),
+        bodyMedium = base.bodyMedium.copy(fontFamily = InterFamily),
+        bodySmall = base.bodySmall.copy(fontFamily = InterFamily),
+        labelLarge = base.labelLarge.copy(fontFamily = InterFamily),
+        labelMedium = base.labelMedium.copy(fontFamily = InterFamily),
+        labelSmall = base.labelSmall.copy(fontFamily = InterFamily)
+    )
+}
 
 private data class FoodGroup(val id: Long, val name: String, val collapsed: Boolean = false)
 private data class Food(val id: Long, val name: String, val groupId: Long? = null, val status: Int = -1)
@@ -104,7 +133,8 @@ private fun DietApp() {
     MaterialTheme(
         colorScheme = if (dark)
             darkColorScheme(background = bg, surface = Color(0xFF1B1D22), onSurface = textColor, onBackground = textColor, primary = Color(0xFF9ABCFB))
-        else lightColorScheme(background = bg, surface = Color.White, onSurface = textColor, onBackground = textColor, primary = Color(0xFF315FA8))
+        else lightColorScheme(background = bg, surface = Color.White, onSurface = textColor, onBackground = textColor, primary = Color(0xFF315FA8)),
+        typography = InterTypography
     ) {
         Surface(Modifier.fillMaxSize(), color = bg) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
