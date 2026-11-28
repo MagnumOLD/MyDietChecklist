@@ -268,7 +268,6 @@ private fun DietApp() {
                 }
 
                 }
-                }
                 Row(
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 22.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
