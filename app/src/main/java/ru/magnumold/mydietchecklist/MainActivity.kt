@@ -257,6 +257,7 @@ private fun DietApp() {
                                                     DropdownMenuItem(text = { Text("Удалить группу") }, onClick = {
                                                         updateFoods(foods.map { if (it.groupId == group.id) it.copy(groupId = null) else it })
                                                         updateGroups(groups.filterNot { it.id == group.id })
+                                                        if (lastAddedGroup == group.id) lastAddedGroup = null
                                                         groupMenu = false
                                                     })
                                                 }
@@ -345,7 +346,9 @@ private fun DietApp() {
 
         if (dialog.isNotEmpty()) {
             AlertDialog(
-                onDismissRequest = { dialog = "" },
+                onDismissRequest = {
+                    if (dialog == "quickFood") finishQuickAdd() else dialog = ""
+                },
                 title = { Text(when (dialog) {
                     "food", "quickFood" -> "Добавить продукты"
                     "group" -> "Новая группа"
