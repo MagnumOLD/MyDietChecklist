@@ -490,6 +490,7 @@ private fun FoodRow(
         }
         Spacer(Modifier.height(7.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+            val hasSelection = food.status >= 0
             listOf("Можно", "Позже", "Мало", "Нельзя").forEachIndexed { index, label ->
                 val selected = food.status == index
                 val colors = listOf(Color(0xFF287B50), Color(0xFF9A7624), Color(0xFF3977B7), Color(0xFFB34343))
@@ -500,7 +501,8 @@ private fun FoodRow(
                     color = when {
                         selected && dark -> mixStatusColor(Color(0xFF202124), selectedColor, 0.42f)
                         selected -> selectedColor.copy(alpha = 0.15f)
-                        dark -> Color(0xFF191A1C)
+                        dark && hasSelection -> Color(0xFF101113)
+                        dark -> Color(0xFF252629)
                         else -> Color(0xFFEDEEF0)
                     },
                     border = if (selected && !dark) BorderStroke(1.dp, selectedColor) else null
@@ -510,7 +512,8 @@ private fun FoodRow(
                             color = when {
                                 selected && dark -> Color(0xFFDADADA)
                                 selected -> selectedColor
-                                dark -> Color(0xFF77797F)
+                                dark && hasSelection -> Color(0xFF55575D)
+                                dark -> Color(0xFF9A9CA2)
                                 else -> muted
                             })
                     }
