@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 private data class FoodGroup(val id: Long, val name: String, val collapsed: Boolean = false)
 private data class Food(val id: Long, val name: String, val groupId: Long? = null, val status: Int = -1)
@@ -229,7 +230,7 @@ private fun DietApp() {
                                     modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
                             }
                             items(loose, key = { it.id }) { food ->
-                                FoodRow(food, doctorMode, !doctorMode, dark, textColor, muted, dividerColor, foodCenters,
+                                FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                     centerY = { y -> foodCenters[food.id] = y },
                                     onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                     onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = status) else it }) },
@@ -326,6 +327,7 @@ private fun FoodRow(
     var menu by remember { mutableStateOf(false) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var lastTarget by remember { mutableStateOf<Long?>(null) }
+    val coroutineScope = rememberCoroutineScope()
 
     DisposableEffect(food.id) {
         onDispose { foodCenters.remove(food.id) }
@@ -359,8 +361,8 @@ private fun FoodRow(
                                     }
                                 }
                                 listViewport?.let { (top, bottom) ->
-                                    if (dragY < top + 64f) listState.scrollBy(-24f)
-                                    else if (dragY > bottom - 64f) listState.scrollBy(24f)
+                                    if (dragY < top + 64f) coroutineScope.launch { listState.scrollBy(-24f) }
+                                    else if (dragY > bottom - 64f) coroutineScope.launch { listState.scrollBy(24f) }
                                 }
                             }
                         )
