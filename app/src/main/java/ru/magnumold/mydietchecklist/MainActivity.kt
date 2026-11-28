@@ -217,7 +217,7 @@ private fun DietApp() {
                                     FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                         centerY = { y -> foodCenters[food.id] = y },
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
-                                        onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = status) else it }) },
+                                        onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                         onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
                                         onDelete = { updateFoods(foods.filterNot { it.id == food.id }) })
                                 }
@@ -233,7 +233,7 @@ private fun DietApp() {
                                 FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                     centerY = { y -> foodCenters[food.id] = y },
                                     onMove = { targetId, after -> moveFood(food.id, targetId, after) },
-                                    onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = status) else it }) },
+                                    onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                     onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = null; dialog = "editFood" },
                                     onDelete = { updateFoods(foods.filterNot { it.id == food.id }) })
                             }
@@ -243,7 +243,7 @@ private fun DietApp() {
                             FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                 centerY = { y -> foodCenters[food.id] = y },
                                 onMove = { targetId, after -> moveFood(food.id, targetId, after) },
-                                onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = status) else it }) },
+                                onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                 onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
                                 onDelete = { updateFoods(foods.filterNot { it.id == food.id }) })
                         }
@@ -333,7 +333,7 @@ private fun FoodRow(
         onDispose { foodCenters.remove(food.id) }
     }
 
-    Column(Modifier.fillMaxWidth().onGloballyPositioned { centerY(it.boundsInRoot().center.y) }.padding(vertical = 9.dp)) {
+    Column(Modifier.fillMaxWidth().onGloballyPositioned { centerY(it.boundsInRoot().center.y) }.padding(vertical = 13.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (sortingEnabled) {
                 Icon(Icons.Default.DragHandle, contentDescription = "Переместить продукт", tint = muted,
@@ -388,13 +388,13 @@ private fun FoodRow(
                 val colors = listOf(Color(0xFF287B50), Color(0xFF9A7624), Color(0xFF3977B7), Color(0xFFB34343))
                 val selectedColor = colors[index]
                 Surface(
-                    modifier = Modifier.weight(1f).heightIn(min = 38.dp).clickable(enabled = doctor) { onStatus(index) },
-                    shape = RoundedCornerShape(7.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 34.dp).clickable(enabled = doctor) { onStatus(if (selected) -1 else index) },
+                    shape = RoundedCornerShape(6.dp),
                     color = if (selected) selectedColor.copy(alpha = if (dark) 0.34f else 0.15f)
                     else if (dark) Color(0xFF24262B) else Color(0xFFEDEEF0),
                     border = if (selected) BorderStroke(1.dp, selectedColor) else null
                 ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 1.dp, vertical = 7.dp)) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 1.dp, vertical = 5.dp)) {
                         Text(label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) selectedColor else muted)
                     }
