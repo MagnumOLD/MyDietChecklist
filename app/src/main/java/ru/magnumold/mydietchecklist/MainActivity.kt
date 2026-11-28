@@ -165,11 +165,9 @@ private fun DietApp() {
         Surface(Modifier.fillMaxSize(), color = bg) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-                Spacer(Modifier.height(48.dp))
-
                 if (searchOpen) {
                     OutlinedTextField(value = query, onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 56.dp, bottom = 10.dp),
                         placeholder = { Text("Поиск продуктов") }, singleLine = true)
                 }
 
@@ -181,7 +179,7 @@ private fun DietApp() {
                         listViewport = bounds.top to bounds.bottom
                     },
                     verticalArrangement = Arrangement.spacedBy(0.dp),
-                    contentPadding = PaddingValues(bottom = 104.dp)
+                    contentPadding = PaddingValues(bottom = 88.dp)
                 ) {
                     if (showGroups) {
                         groups.forEach { group ->
@@ -273,10 +271,10 @@ private fun DietApp() {
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box {
+                    if (!readingMode) Box {
                         IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Settings, contentDescription = "Настройки",
-                                tint = if (dark) Color(0xFF77797F) else Color(0xFF85878D),
+                                tint = if (dark) Color(0xFF66686E) else Color(0xFF777980),
                                 modifier = Modifier.size(21.dp))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
