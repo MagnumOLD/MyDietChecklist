@@ -406,6 +406,32 @@ private fun DietApp() {
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                 keyboardActions = KeyboardActions(onDone = { finishQuickAdd() })
                             )
+                            val previewNames = nameInput.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                            if (previewNames.size > 1) {
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        "Будет добавлено: ${previewNames.size}",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    previewNames.take(5).forEach { previewName ->
+                                        Text(
+                                            "• $previewName",
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontSize = 13.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (previewNames.size > 5) {
+                                        Text(
+                                            "И ещё ${previewNames.size - 5}",
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontSize = 12.sp
+                                        )
+                                    }
+                                }
+                            }
                             var groupExpanded by remember { mutableStateOf(false) }
                             ExposedDropdownMenuBox(
                                 expanded = groupExpanded,
