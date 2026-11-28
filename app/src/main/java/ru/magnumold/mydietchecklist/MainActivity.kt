@@ -183,12 +183,6 @@ private fun DietApp() {
     ) {
         Surface(Modifier.fillMaxSize(), color = bg) {
             Box(Modifier.fillMaxSize()) {
-                Box(
-                    Modifier.align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .windowInsetsTopHeight(WindowInsets.statusBars)
-                        .background(statusBarBg)
-                )
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                 if (searchOpen) {
                     OutlinedTextField(value = query, onValueChange = { query = it },
@@ -358,6 +352,12 @@ private fun DietApp() {
                             fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
+                Box(
+                    Modifier.align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(statusBarBg)
+                )
             }
         }
 
