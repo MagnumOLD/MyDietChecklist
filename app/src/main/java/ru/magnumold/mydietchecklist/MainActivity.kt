@@ -36,6 +36,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private data class FoodGroup(val id: Long, val name: String, val collapsed: Boolean = false)
 private data class Food(val id: Long, val name: String, val groupId: Long? = null, val status: Int = -1)
@@ -368,7 +369,7 @@ private fun FoodRow(
                         )
                     })
             }
-            Text(food.name, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Medium, color = text)
+            Text(food.name.uppercase(Locale.ROOT), Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Medium, color = text)
             if (editing) {
                 Box {
                     IconButton(onClick = { menu = true }, modifier = Modifier.size(32.dp)) {
