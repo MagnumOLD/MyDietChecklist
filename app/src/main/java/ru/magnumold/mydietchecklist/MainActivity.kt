@@ -116,7 +116,7 @@ private fun DietApp() {
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val dark = when (darkChoice) { "dark" -> true; "light" -> false; else -> systemDark }
     val bg = if (dark) Color(0xFF000000) else Color(0xFFFFFFFF)
-    val statusBarBg = if (dark) Color(0xFF171717) else Color(0xFFEAEAEA)
+    val statusBarBg = bg
     val textColor = if (dark) Color(0xFFE5E5E5) else Color(0xFF000000)
     val muted = Color(0xFF8E8E93)
     val dividerColor = if (dark) Color(0xFF303238) else Color(0xFFE2E3E6)
