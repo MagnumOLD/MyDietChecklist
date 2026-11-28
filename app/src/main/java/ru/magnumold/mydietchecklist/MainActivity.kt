@@ -249,15 +249,10 @@ private fun DietApp() {
                                         }.padding(top = 14.dp, bottom = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(group.name, Modifier.weight(1f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = textColor)
-                                        Text(foods.count { it.groupId == group.id }.toString(), fontSize = 13.sp, color = muted)
-                                        Icon(Icons.Default.ExpandMore,
-                                            contentDescription = if (group.collapsed) "Развернуть группу" else "Свернуть группу",
-                                            tint = muted, modifier = Modifier.padding(start = 4.dp))
                                         if (!readingMode) {
                                             var groupMenu by remember { mutableStateOf(false) }
                                             Box {
-                                                IconButton(onClick = { groupMenu = true }) {
+                                                IconButton(onClick = { groupMenu = true }, modifier = Modifier.size(32.dp)) {
                                                     Icon(Icons.Default.MoreVert, contentDescription = "Действия группы", tint = muted)
                                                 }
                                                 DropdownMenu(expanded = groupMenu, onDismissRequest = { groupMenu = false }) {
@@ -273,6 +268,13 @@ private fun DietApp() {
                                                 }
                                             }
                                         }
+                                        Spacer(Modifier.weight(1f))
+                                        Text(foods.count { it.groupId == group.id }.toString(), fontSize = 12.sp, color = muted)
+                                        Icon(Icons.Default.ExpandMore,
+                                            contentDescription = if (group.collapsed) "Развернуть группу" else "Свернуть группу",
+                                            tint = muted, modifier = Modifier.padding(start = 4.dp).size(18.dp))
+                                        Text(group.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = muted,
+                                            modifier = Modifier.padding(start = 2.dp))
                                     }
                                 }
                             }
@@ -294,7 +296,7 @@ private fun DietApp() {
                                     modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
                             }
                             items(loose, key = { it.id }) { food ->
-                                FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
+                                FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                     centerY = { y -> foodCenters[food.id] = y },
                                     onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                     onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -304,7 +306,7 @@ private fun DietApp() {
                         }
                     } else {
                         items(filtered, key = { it.id }) { food ->
-                            FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
+                            FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                 centerY = { y -> foodCenters[food.id] = y },
                                 onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                 onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -319,7 +321,7 @@ private fun DietApp() {
                         Text(if (readingMode) "Список пока пуст" else "Нажмите +, чтобы добавить первый продукт", color = muted, modifier = Modifier.padding(top = 24.dp))
                     }
                 }
-                if (!doctorMode) {
+                if (!readingMode) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.End) {
                         Box(
                             Modifier.size(52.dp)
