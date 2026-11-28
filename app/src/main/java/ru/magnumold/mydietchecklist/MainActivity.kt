@@ -105,20 +105,6 @@ private fun DietApp() {
     val quickAddFocusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    fun addQuickFoods(names: List<String>) {
-        val cleanNames = names.map { it.trim() }.filter { it.isNotEmpty() }
-        if (cleanNames.isEmpty()) return
-        var nextId = maxOf(System.currentTimeMillis(), (foods.maxOfOrNull { it.id } ?: 0L) + 1L)
-        val additions = cleanNames.map { name -> Food(nextId++, name, selectedGroup) }
-        updateFoods(foods + additions)
-        lastAddedGroup = selectedGroup
-    }
-
-    fun finishQuickAdd() {
-        addQuickFoods(listOf(nameInput))
-        nameInput = ""
-        dialog = ""
-    }
 
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val dark = when (darkChoice) { "dark" -> true; "light" -> false; else -> systemDark }
@@ -142,6 +128,20 @@ private fun DietApp() {
     }
     fun updateGroups(value: List<FoodGroup>) { groups = value; save() }
     fun updateFoods(value: List<Food>) { foods = value; save() }
+    fun addQuickFoods(names: List<String>) {
+        val cleanNames = names.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleanNames.isEmpty()) return
+        var nextId = maxOf(System.currentTimeMillis(), (foods.maxOfOrNull { it.id } ?: 0L) + 1L)
+        val additions = cleanNames.map { name -> Food(nextId++, name, selectedGroup) }
+        updateFoods(foods + additions)
+        lastAddedGroup = selectedGroup
+    }
+
+    fun finishQuickAdd() {
+        addQuickFoods(listOf(nameInput))
+        nameInput = ""
+        dialog = ""
+    }
     fun moveFood(movingId: Long, targetId: Long, insertAfter: Boolean) {
         val moving = foods.firstOrNull { it.id == movingId } ?: return
         val target = foods.firstOrNull { it.id == targetId } ?: return
