@@ -337,6 +337,7 @@ private fun DietApp() {
                             fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
+            }
 
         LaunchedEffect(dialog) {
             if (dialog == "quickFood") {
