@@ -500,7 +500,7 @@ private fun FoodRow(
                     color = when {
                         selected && dark -> mixStatusColor(Color(0xFF202124), selectedColor, 0.42f)
                         selected -> selectedColor.copy(alpha = 0.15f)
-                        dark -> mixStatusColor(Color(0xFF191A1C), selectedColor, 0.12f)
+                        dark -> Color(0xFF191A1C)
                         else -> Color(0xFFEDEEF0)
                     },
                     border = if (selected && !dark) BorderStroke(1.dp, selectedColor) else null
@@ -510,7 +510,7 @@ private fun FoodRow(
                             color = when {
                                 selected && dark -> Color(0xFFDADADA)
                                 selected -> selectedColor
-                                dark -> mixStatusColor(Color(0xFF77797F), selectedColor, 0.10f)
+                                dark -> Color(0xFF77797F)
                                 else -> muted
                             })
                     }
