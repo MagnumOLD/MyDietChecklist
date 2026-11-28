@@ -498,9 +498,9 @@ private fun FoodRow(
                     modifier = Modifier.weight(1f).heightIn(min = 34.dp).clickable(enabled = doctor) { onStatus(if (selected) -1 else index) },
                     shape = RoundedCornerShape(6.dp),
                     color = when {
-                        selected && dark -> selectedColor.copy(alpha = 0.56f)
+                        selected && dark -> mixStatusColor(Color(0xFF202124), selectedColor, 0.42f)
                         selected -> selectedColor.copy(alpha = 0.15f)
-                        dark -> selectedColor.copy(alpha = 0.18f)
+                        dark -> mixStatusColor(Color(0xFF191A1C), selectedColor, 0.12f)
                         else -> Color(0xFFEDEEF0)
                     },
                     border = if (selected && !dark) BorderStroke(1.dp, selectedColor) else null
@@ -508,9 +508,9 @@ private fun FoodRow(
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 1.dp, vertical = 5.dp)) {
                         Text(label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                             color = when {
-                                selected && dark -> Color(0xFFE0E0E0)
+                                selected && dark -> Color(0xFFDADADA)
                                 selected -> selectedColor
-                                dark -> selectedColor.copy(alpha = 0.72f)
+                                dark -> mixStatusColor(Color(0xFF77797F), selectedColor, 0.10f)
                                 else -> muted
                             })
                     }
@@ -536,3 +536,11 @@ private fun loadFoods(prefs: android.content.SharedPreferences): List<Food> = ru
         Food(obj.getLong("id"), obj.getString("name"), if (group < 0) null else group, obj.optInt("status", -1))
     }
 }.getOrDefault(emptyList())
+
+
+private fun mixStatusColor(base: Color, tint: Color, amount: Float): Color = Color(
+    red = base.red + (tint.red - base.red) * amount,
+    green = base.green + (tint.green - base.green) * amount,
+    blue = base.blue + (tint.blue - base.blue) * amount,
+    alpha = 1f
+)
