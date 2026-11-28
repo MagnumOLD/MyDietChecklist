@@ -1,6 +1,10 @@
 package ru.magnumold.mydietchecklist
 
 import android.os.Bundle
+import android.os.Build
+import android.app.Activity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -81,6 +85,7 @@ private data class Food(val id: Long, val name: String, val groupId: Long? = nul
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent { DietApp() }
     }
 }
@@ -111,6 +116,7 @@ private fun DietApp() {
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val dark = when (darkChoice) { "dark" -> true; "light" -> false; else -> systemDark }
     val bg = if (dark) Color(0xFF000000) else Color(0xFFFFFFFF)
+    val statusBarBg = if (dark) Color(0xFF171717) else Color(0xFFEAEAEA)
     val textColor = if (dark) Color(0xFFE5E5E5) else Color(0xFF000000)
     val muted = Color(0xFF8E8E93)
     val dividerColor = if (dark) Color(0xFF303238) else Color(0xFFE2E3E6)
@@ -156,6 +162,19 @@ private fun DietApp() {
         updateFoods(reordered)
     }
 
+    SideEffect {
+        val activity = context as? Activity
+        activity?.window?.let { window ->
+            window.statusBarColor = if (Build.VERSION.SDK_INT >= 35) android.graphics.Color.TRANSPARENT else
+                android.graphics.Color.rgb(
+                    (statusBarBg.red * 255).toInt(),
+                    (statusBarBg.green * 255).toInt(),
+                    (statusBarBg.blue * 255).toInt()
+                )
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = !dark
+        }
+    }
+
     MaterialTheme(
         colorScheme = if (dark)
             darkColorScheme(background = bg, surface = Color(0xFF1B1D22), onSurface = textColor, onBackground = textColor, primary = Color(0xFF9ABCFB))
@@ -164,6 +183,12 @@ private fun DietApp() {
     ) {
         Surface(Modifier.fillMaxSize(), color = bg) {
             Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .windowInsetsTopHeight(WindowInsets.statusBars)
+                        .background(statusBarBg)
+                )
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                 if (searchOpen) {
                     OutlinedTextField(value = query, onValueChange = { query = it },
