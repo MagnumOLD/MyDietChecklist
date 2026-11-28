@@ -163,73 +163,9 @@ private fun DietApp() {
         typography = InterTypography
     ) {
         Surface(Modifier.fillMaxSize(), color = bg) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box {
-                        IconButton(
-                            onClick = { menuOpen = true },
-                            modifier = Modifier.size(40.dp).background(
-                                if (dark) Color(0xFF202124) else Color(0xFFF1F1F3),
-                                RoundedCornerShape(12.dp)
-                            )
-                        ) {
-                            Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = textColor)
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(text = { Text("ПОИСК И СПИСОК", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
-                            DropdownMenuItem(text = { Text(if (searchOpen) "Закрыть поиск" else "Поиск продуктов") },
-                                leadingIcon = { Icon(Icons.Default.Search, null) },
-                                onClick = { searchOpen = !searchOpen; query = ""; menuOpen = false })
-                            if (!readingMode) DropdownMenuItem(
-                                text = { Text(if (sortingMode) "Завершить сортировку" else "Изменить порядок") },
-                                onClick = { sortingMode = !sortingMode; menuOpen = false }
-                            )
-                            HorizontalDivider()
-                            DropdownMenuItem(text = { Text("ОТОБРАЖЕНИЕ", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
-                            DropdownMenuItem(
-                                text = { Text("Отображать группы") },
-                                trailingIcon = {
-                                    Switch(checked = showGroups, onCheckedChange = {
-                                        showGroups = it
-                                        prefs.edit().putBoolean("show_groups", it).apply()
-                                    })
-                                },
-                                onClick = {
-                                    showGroups = !showGroups
-                                    prefs.edit().putBoolean("show_groups", showGroups).apply()
-                                }
-                            )
-                            HorizontalDivider()
-                            DropdownMenuItem(text = { Text("ТЕМА", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
-                            DropdownMenuItem(text = { Text("Системная тема", color = if (darkChoice == "system") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
-                                darkChoice = "system"; prefs.edit().putString("theme", "system").apply(); menuOpen = false
-                            })
-                            DropdownMenuItem(text = { Text("Светлая тема", color = if (darkChoice == "light") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
-                                darkChoice = "light"; prefs.edit().putString("theme", "light").apply(); menuOpen = false
-                            })
-                            DropdownMenuItem(text = { Text("Тёмная тема", color = if (darkChoice == "dark") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
-                                darkChoice = "dark"; prefs.edit().putString("theme", "dark").apply(); menuOpen = false
-                            })
-                        }
-                    }
-                    IconButton(
-                        onClick = { readingMode = !readingMode; sortingMode = false },
-                        modifier = Modifier.size(40.dp).background(
-                            if (dark) Color(0xFF202124) else Color(0xFFF1F1F3),
-                            RoundedCornerShape(12.dp)
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (readingMode) Icons.Default.Edit else Icons.Default.Book,
-                            contentDescription = if (readingMode) "Редактирование" else "Чтение",
-                            tint = textColor
-                        )
-                    }
-                }
+            Box(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+                Spacer(Modifier.height(48.dp))
 
                 if (searchOpen) {
                     OutlinedTextField(value = query, onValueChange = { query = it },
@@ -245,7 +181,7 @@ private fun DietApp() {
                         listViewport = bounds.top to bounds.bottom
                     },
                     verticalArrangement = Arrangement.spacedBy(0.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
+                    contentPadding = PaddingValues(bottom = 104.dp)
                 ) {
                     if (showGroups) {
                         groups.forEach { group ->
@@ -330,47 +266,77 @@ private fun DietApp() {
                         Text(if (readingMode) "Список пока пуст" else "Нажмите +, чтобы добавить первый продукт", color = muted, modifier = Modifier.padding(top = 24.dp))
                     }
                 }
-                if (!readingMode) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .height(44.dp)
-                                .background(
-                                    if (dark) Color(0xFF202124) else Color(0xFFF1F1F3),
-                                    RoundedCornerShape(14.dp)
-                                )
-                                .pointerInput(Unit) {
-                                    detectTapGestures(
-                                        onTap = {
-                                            dialog = "quickFood"
-                                            nameInput = ""
-                                            selectedGroup = lastAddedGroup
-                                        },
-                                        onLongPress = {
-                                            dialog = "group"
-                                            nameInput = ""
-                                        }
-                                    )
-                                }
-                                .padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Add,
-                                contentDescription = "Добавить продукт; удержать для создания группы",
-                                tint = textColor,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text("Добавить", color = textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+
+                }
+                }
+                Row(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(44.dp)) {
+                            Icon(Icons.Default.Settings, contentDescription = "Настройки",
+                                tint = if (dark) Color(0xFF77797F) else Color(0xFF85878D),
+                                modifier = Modifier.size(21.dp))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(text = { Text("ПОИСК И СПИСОК", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
+                            DropdownMenuItem(text = { Text(if (searchOpen) "Закрыть поиск" else "Поиск продуктов") },
+                                leadingIcon = { Icon(Icons.Default.Search, null) },
+                                onClick = { searchOpen = !searchOpen; query = ""; menuOpen = false })
+                            if (!readingMode) DropdownMenuItem(text = { Text(if (sortingMode) "Завершить сортировку" else "Изменить порядок") },
+                                onClick = { sortingMode = !sortingMode; menuOpen = false })
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text("ОТОБРАЖЕНИЕ", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
+                            DropdownMenuItem(text = { Text("Отображать группы") },
+                                trailingIcon = { Switch(checked = showGroups, onCheckedChange = {
+                                    showGroups = it
+                                    prefs.edit().putBoolean("show_groups", it).apply()
+                                }) },
+                                onClick = {
+                                    showGroups = !showGroups
+                                    prefs.edit().putBoolean("show_groups", showGroups).apply()
+                                })
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text("ТЕМА", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
+                            DropdownMenuItem(text = { Text("Системная тема", color = if (darkChoice == "system") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
+                                darkChoice = "system"; prefs.edit().putString("theme", "system").apply(); menuOpen = false
+                            })
+                            DropdownMenuItem(text = { Text("Светлая тема", color = if (darkChoice == "light") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
+                                darkChoice = "light"; prefs.edit().putString("theme", "light").apply(); menuOpen = false
+                            })
+                            DropdownMenuItem(text = { Text("Тёмная тема", color = if (darkChoice == "dark") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
+                                darkChoice = "dark"; prefs.edit().putString("theme", "dark").apply(); menuOpen = false
+                            })
                         }
                     }
+                    IconButton(onClick = { readingMode = !readingMode; sortingMode = false }, modifier = Modifier.size(44.dp)) {
+                        Icon(imageVector = if (readingMode) Icons.Default.Edit else Icons.Default.Book,
+                            contentDescription = if (readingMode) "Редактирование" else "Чтение",
+                            tint = if (dark) Color(0xFF77797F) else Color(0xFF85878D),
+                            modifier = Modifier.size(21.dp))
+                    }
                 }
-            }
-        }
+                if (!readingMode) {
+                    Row(
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 20.dp)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = { dialog = "quickFood"; nameInput = ""; selectedGroup = lastAddedGroup },
+                                    onLongPress = { dialog = "group"; nameInput = "" }
+                                )
+                            }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Добавить продукт; удержать для создания группы",
+                            tint = if (dark) Color(0xFF9A9CA2) else Color(0xFF777980), modifier = Modifier.size(19.dp))
+                        Text("Добавить", color = if (dark) Color(0xFF9A9CA2) else Color(0xFF777980),
+                            fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
 
         LaunchedEffect(dialog) {
             if (dialog == "quickFood") {
