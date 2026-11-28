@@ -98,9 +98,9 @@ private fun DietApp() {
 
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val dark = when (darkChoice) { "dark" -> true; "light" -> false; else -> systemDark }
-    val bg = if (dark) Color(0xFF101114) else Color(0xFFF6F6F7)
-    val textColor = if (dark) Color(0xFFF1F1F2) else Color(0xFF17181A)
-    val muted = if (dark) Color(0xFF9B9DA5) else Color(0xFF777980)
+    val bg = if (dark) Color(0xFF000000) else Color(0xFFFFFFFF)
+    val textColor = if (dark) Color(0xFFFFFFFF) else Color(0xFF000000)
+    val muted = Color(0xFF8E8E93)
     val dividerColor = if (dark) Color(0xFF303238) else Color(0xFFE2E3E6)
     val foodCenters = remember { mutableStateMapOf<Long, Float>() }
     val listState = rememberLazyListState()
