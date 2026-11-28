@@ -269,6 +269,7 @@ private fun DietApp() {
                                         centerY = { y -> foodCenters[food.id] = y },
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                         onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
+                                        onRename = { value -> updateFoods(foods.map { if (it.id == food.id) it.copy(name = value) else it }) },
                                         onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
                                         onDelete = { deleteFood(food.id) })
                                 }
@@ -298,7 +299,7 @@ private fun DietApp() {
                                 onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                 onRename = { value -> updateFoods(foods.map { if (it.id == food.id) it.copy(name = value) else it }) },
                                 onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
-                                onDelete = { updateFoods(foods.filterNot { it.id == food.id }) })
+                                onDelete = { deleteFood(food.id) })
                         }
                     }
                     if (filtered.isEmpty() && query.isNotBlank()) item {
