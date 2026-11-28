@@ -385,6 +385,7 @@ private fun DietApp() {
                 if (!readingMode && dialog == "quickFood") {
                     Surface(
                         modifier = Modifier.align(Alignment.BottomCenter)
+                            .imePadding()
                             .windowInsetsPadding(WindowInsets.navigationBars)
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                             .fillMaxWidth(),
