@@ -5,6 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
@@ -26,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -95,6 +101,24 @@ private fun DietApp() {
     var sortingMode by remember { mutableStateOf(false) }
     var showGroups by remember { mutableStateOf(prefs.getBoolean("show_groups", true)) }
     var darkChoice by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
+    var lastAddedGroup by remember { mutableStateOf<Long?>(null) }
+    val quickAddFocusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    fun addQuickFoods(names: List<String>) {
+        val cleanNames = names.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleanNames.isEmpty()) return
+        var nextId = maxOf(System.currentTimeMillis(), (foods.maxOfOrNull { it.id } ?: 0L) + 1L)
+        val additions = cleanNames.map { name -> Food(nextId++, name, selectedGroup) }
+        updateFoods(foods + additions)
+        lastAddedGroup = selectedGroup
+    }
+
+    fun finishQuickAdd() {
+        addQuickFoods(listOf(nameInput))
+        nameInput = ""
+        dialog = ""
+    }
 
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val dark = when (darkChoice) { "dark" -> true; "light" -> false; else -> systemDark }
@@ -139,21 +163,16 @@ private fun DietApp() {
         Surface(Modifier.fillMaxSize(), color = bg) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box {
-                        IconButton(onClick = { menuOpen = true }) {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(44.dp)) {
                             Icon(Icons.Default.Settings, contentDescription = "Настройки", tint = textColor)
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            if (!doctorMode) {
-                                DropdownMenuItem(text = { Text("Добавить продукт") }, leadingIcon = { Icon(Icons.Default.Add, null) },
-                                    onClick = { menuOpen = false; dialog = "food"; nameInput = ""; selectedGroup = null })
-                                DropdownMenuItem(text = { Text("Добавить группу") }, leadingIcon = { Icon(Icons.Default.Add, null) },
-                                    onClick = { menuOpen = false; dialog = "group"; nameInput = "" })
-                            }
+                            DropdownMenuItem(text = { Text("ПОИСК И СПИСОК", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
                             DropdownMenuItem(text = { Text(if (searchOpen) "Закрыть поиск" else "Поиск продуктов") },
                                 leadingIcon = { Icon(Icons.Default.Search, null) },
                                 onClick = { searchOpen = !searchOpen; query = ""; menuOpen = false })
@@ -163,6 +182,8 @@ private fun DietApp() {
                             )
                             DropdownMenuItem(text = { Text(if (doctorMode) "Вернуться к редактированию" else "Режим врача") },
                                 onClick = { doctorMode = !doctorMode; sortingMode = false; menuOpen = false })
+                            HorizontalDivider()
+                            DropdownMenuItem(text = { Text("ОТОБРАЖЕНИЕ", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
                             DropdownMenuItem(
                                 text = { Text("Отображать группы") },
                                 trailingIcon = {
@@ -177,13 +198,14 @@ private fun DietApp() {
                                 }
                             )
                             HorizontalDivider()
-                            DropdownMenuItem(text = { Text("Тема: системная") }, onClick = {
+                            DropdownMenuItem(text = { Text("ТЕМА", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
+                            DropdownMenuItem(text = { Text("Системная тема", color = if (darkChoice == "system") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
                                 darkChoice = "system"; prefs.edit().putString("theme", "system").apply(); menuOpen = false
                             })
-                            DropdownMenuItem(text = { Text("Светлая тема") }, onClick = {
+                            DropdownMenuItem(text = { Text("Светлая тема", color = if (darkChoice == "light") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
                                 darkChoice = "light"; prefs.edit().putString("theme", "light").apply(); menuOpen = false
                             })
-                            DropdownMenuItem(text = { Text("Тёмная тема") }, onClick = {
+                            DropdownMenuItem(text = { Text("Тёмная тема", color = if (darkChoice == "dark") MaterialTheme.colorScheme.primary else textColor) }, onClick = {
                                 darkChoice = "dark"; prefs.edit().putString("theme", "dark").apply(); menuOpen = false
                             })
                         }
@@ -199,7 +221,7 @@ private fun DietApp() {
                 val filtered = foods.filter { it.name.contains(query.trim(), true) }
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxSize().onGloballyPositioned {
+                    modifier = Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
                         val bounds = it.boundsInRoot()
                         listViewport = bounds.top to bounds.bottom
                     },
@@ -283,9 +305,41 @@ private fun DietApp() {
                         Text("Ничего не найдено", color = muted, modifier = Modifier.padding(20.dp))
                     }
                     if (foods.isEmpty() && query.isBlank()) item {
-                        Text("Добавьте первый продукт через настройки", color = muted, modifier = Modifier.padding(top = 24.dp))
+                        Text("Нажмите +, чтобы добавить первый продукт", color = muted, modifier = Modifier.padding(top = 24.dp))
                     }
                 }
+                if (!doctorMode) {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.End) {
+                        Box(
+                            Modifier.size(52.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .pointerInput(Unit) {
+                                    detectTapGestures(
+                                        onTap = {
+                                            dialog = "quickFood"
+                                            nameInput = ""
+                                            selectedGroup = lastAddedGroup
+                                        },
+                                        onLongPress = {
+                                            dialog = "group"
+                                            nameInput = ""
+                                        }
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Добавить продукт; удержать для создания группы",
+                                tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(26.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        LaunchedEffect(dialog) {
+            if (dialog == "quickFood") {
+                quickAddFocusRequester.requestFocus()
+                keyboardController?.show()
             }
         }
 
@@ -293,15 +347,28 @@ private fun DietApp() {
             AlertDialog(
                 onDismissRequest = { dialog = "" },
                 title = { Text(when (dialog) {
-                    "food" -> "Новый продукт"
+                    "food", "quickFood" -> "Добавить продукты"
                     "group" -> "Новая группа"
                     "renameGroup" -> "Название группы"
                     else -> "Изменить продукт"
                 }) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(value = nameInput, onValueChange = { nameInput = it }, label = { Text("Название") }, singleLine = true)
-                        if (dialog == "food" || dialog == "editFood") {
+                        OutlinedTextField(
+                            value = nameInput,
+                            onValueChange = { value ->
+                                if (dialog == "quickFood" && value.contains('\n')) {
+                                    addQuickFoods(value.split('\n'))
+                                    nameInput = ""
+                                } else nameInput = value
+                            },
+                            modifier = if (dialog == "quickFood") Modifier.fillMaxWidth().focusRequester(quickAddFocusRequester) else Modifier,
+                            label = { Text(if (dialog == "quickFood") "Название продукта" else "Название") },
+                            placeholder = if (dialog == "quickFood") ({ Text("Можно вставить список построчно") }) else null,
+                            singleLine = dialog != "quickFood",
+                            maxLines = if (dialog == "quickFood") 4 else 1
+                        )
+                        if (dialog == "food" || dialog == "quickFood" || dialog == "editFood") {
                             var expanded by remember { mutableStateOf(false) }
                             ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
                                 OutlinedTextField(
@@ -320,17 +387,23 @@ private fun DietApp() {
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        val value = nameInput.trim()
-                        if (value.isNotEmpty()) when (dialog) {
-                            "group" -> updateGroups(groups + FoodGroup(System.currentTimeMillis(), value))
-                            "renameGroup" -> updateGroups(groups.map { if (it.id == editingId) it.copy(name = value) else it })
-                            "food" -> updateFoods(foods + Food(System.currentTimeMillis(), value, selectedGroup))
-                            "editFood" -> updateFoods(foods.map { if (it.id == editingId) it.copy(name = value, groupId = selectedGroup) else it })
+                        if (dialog == "quickFood") {
+                            finishQuickAdd()
+                        } else {
+                            val value = nameInput.trim()
+                            if (value.isNotEmpty()) when (dialog) {
+                                "group" -> updateGroups(groups + FoodGroup(System.currentTimeMillis(), value))
+                                "renameGroup" -> updateGroups(groups.map { if (it.id == editingId) it.copy(name = value) else it })
+                                "food" -> updateFoods(foods + Food(System.currentTimeMillis(), value, selectedGroup))
+                                "editFood" -> updateFoods(foods.map { if (it.id == editingId) it.copy(name = value, groupId = selectedGroup) else it })
+                            }
+                            dialog = ""
                         }
-                        dialog = ""
-                    }) { Text("Сохранить") }
+                    }) { Text(if (dialog == "quickFood") "Готово" else "Сохранить") }
                 },
-                dismissButton = { TextButton(onClick = { dialog = "" }) { Text("Отмена") } }
+                dismissButton = { TextButton(onClick = {
+                    if (dialog == "quickFood") finishQuickAdd() else dialog = ""
+                }) { Text(if (dialog == "quickFood") "Закрыть" else "Отмена") } }
             )
         }
     }
