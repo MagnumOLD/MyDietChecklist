@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
@@ -90,7 +92,7 @@ private fun DietApp() {
     val prefs = remember { context.getSharedPreferences("diet_data", 0) }
     var groups by remember { mutableStateOf(loadGroups(prefs)) }
     var foods by remember { mutableStateOf(loadFoods(prefs)) }
-    var doctorMode by remember { mutableStateOf(false) }
+    var readingMode by remember { mutableStateOf(false) }
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var dialog by remember { mutableStateOf("") }
@@ -176,12 +178,10 @@ private fun DietApp() {
                             DropdownMenuItem(text = { Text(if (searchOpen) "Закрыть поиск" else "Поиск продуктов") },
                                 leadingIcon = { Icon(Icons.Default.Search, null) },
                                 onClick = { searchOpen = !searchOpen; query = ""; menuOpen = false })
-                            if (!doctorMode) DropdownMenuItem(
+                            if (!readingMode) DropdownMenuItem(
                                 text = { Text(if (sortingMode) "Завершить сортировку" else "Изменить порядок") },
                                 onClick = { sortingMode = !sortingMode; menuOpen = false }
                             )
-                            DropdownMenuItem(text = { Text(if (doctorMode) "Вернуться к редактированию" else "Режим врача") },
-                                onClick = { doctorMode = !doctorMode; sortingMode = false; menuOpen = false })
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text("ОТОБРАЖЕНИЕ", color = muted, fontSize = 11.sp) }, enabled = false, onClick = {})
                             DropdownMenuItem(
@@ -209,6 +209,16 @@ private fun DietApp() {
                                 darkChoice = "dark"; prefs.edit().putString("theme", "dark").apply(); menuOpen = false
                             })
                         }
+                    }
+                    IconButton(
+                        onClick = { readingMode = !readingMode; sortingMode = false },
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (readingMode) Icons.Default.Edit else Icons.Default.Book,
+                            contentDescription = if (readingMode) "Редактирование" else "Чтение",
+                            tint = textColor
+                        )
                     }
                 }
 
@@ -244,7 +254,7 @@ private fun DietApp() {
                                         Icon(Icons.Default.ExpandMore,
                                             contentDescription = if (group.collapsed) "Развернуть группу" else "Свернуть группу",
                                             tint = muted, modifier = Modifier.padding(start = 4.dp))
-                                        if (!doctorMode) {
+                                        if (!readingMode) {
                                             var groupMenu by remember { mutableStateOf(false) }
                                             Box {
                                                 IconButton(onClick = { groupMenu = true }) {
@@ -268,7 +278,7 @@ private fun DietApp() {
                             }
                             if (!group.collapsed || query.isNotBlank()) {
                                 items(groupFoods, key = { it.id }) { food ->
-                                    FoodRow(food, doctorMode, !doctorMode, sortingMode && !doctorMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
+                                    FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
                                         centerY = { y -> foodCenters[food.id] = y },
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                         onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -306,7 +316,7 @@ private fun DietApp() {
                         Text("Ничего не найдено", color = muted, modifier = Modifier.padding(20.dp))
                     }
                     if (foods.isEmpty() && query.isBlank()) item {
-                        Text("Нажмите +, чтобы добавить первый продукт", color = muted, modifier = Modifier.padding(top = 24.dp))
+                        Text(if (readingMode) "Список пока пуст" else "Нажмите +, чтобы добавить первый продукт", color = muted, modifier = Modifier.padding(top = 24.dp))
                     }
                 }
                 if (!doctorMode) {
@@ -415,7 +425,7 @@ private fun DietApp() {
 @Composable
 private fun FoodRow(
     food: Food,
-    doctor: Boolean,
+    readingEnabled: Boolean,
     editing: Boolean,
     sortingEnabled: Boolean,
     dark: Boolean,
@@ -499,7 +509,7 @@ private fun FoodRow(
                 val colors = listOf(Color(0xFF287B50), Color(0xFF9A7624), Color(0xFF3977B7), Color(0xFFB34343))
                 val selectedColor = colors[index]
                 Surface(
-                    modifier = Modifier.weight(1f).heightIn(min = 34.dp).clickable(enabled = doctor) { onStatus(if (selected) -1 else index) },
+                    modifier = Modifier.weight(1f).heightIn(min = 34.dp).clickable(enabled = readingEnabled) { onStatus(if (selected) -1 else index) },
                     shape = RoundedCornerShape(6.dp),
                     color = when {
                         selected && dark -> mixStatusColor(Color(0xFF202124), selectedColor, 0.42f)
