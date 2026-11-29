@@ -581,7 +581,7 @@ private fun FoodRow(
         onDispose { foodCenters.remove(food.id) }
     }
 
-    Column(Modifier.fillMaxWidth().onGloballyPositioned { centerY(it.boundsInRoot().center.y) }.padding(vertical = 13.dp)) {
+    Column(Modifier.fillMaxWidth().onGloballyPositioned { centerY(it.boundsInRoot().center.y) }.padding(vertical = 15.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (sortingEnabled) {
                 Icon(Icons.Default.DragHandle, contentDescription = "Переместить продукт", tint = muted,
@@ -659,7 +659,7 @@ private fun FoodRow(
                 }
             }
         }
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
             val hasSelection = food.status >= 0
             val statusLabels = listOf("Можно", "Позже", "Мало", "Нельзя")
@@ -673,19 +673,19 @@ private fun FoodRow(
                     modifier = Modifier.weight(1f).heightIn(min = 34.dp).clickable(enabled = readingEnabled) { onStatus(if (selected) -1 else index) },
                     shape = RoundedCornerShape(6.dp),
                     color = when {
-                        selected && dark -> mixStatusColor(Color(0xFF202124), selectedColor, 0.42f)
-                        selected -> selectedColor.copy(alpha = 0.15f)
+                        selected && dark -> mixStatusColor(Color(0xFF202124), selectedColor, 0.28f)
+                        selected -> selectedColor.copy(alpha = 0.10f)
                         dark && hasSelection -> Color(0xFF101113)
                         dark -> Color(0xFF252629)
                         else -> Color(0xFFEDEEF0)
                     },
-                    border = if (selected && !dark) BorderStroke(1.dp, selectedColor) else null
+                    border = null
                 ) {
                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 1.dp, vertical = 5.dp)) {
                         Text(label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
                             color = when {
-                                selected && dark -> Color(0xFFDADADA)
-                                selected -> selectedColor
+                                selected && dark -> mixStatusColor(Color(0xFFD0D0D0), selectedColor, 0.22f)
+                                selected -> selectedColor.copy(alpha = 0.82f)
                                 dark && hasSelection -> Color(0xFF55575D)
                                 dark -> Color(0xFF9A9CA2)
                                 else -> muted
