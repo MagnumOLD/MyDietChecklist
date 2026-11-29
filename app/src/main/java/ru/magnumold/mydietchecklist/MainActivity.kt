@@ -217,6 +217,7 @@ private fun DietApp() {
                 }
 
                 val filtered = foods.filter { it.name.contains(query.trim(), true) }
+                val foodGroupIds = remember(foods) { foods.associate { it.id to it.groupId } }
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
@@ -305,7 +306,7 @@ private fun DietApp() {
                             }
                             if (!group.collapsed || query.isNotBlank()) {
                                 items(groupFoods, key = { it.id }) { food ->
-                                    FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foods.associate { it.id to it.groupId }, groupCenters, foodCenters, listState, listViewport,
+                                    FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodGroupIds, groupCenters, foodCenters, listState, listViewport,
                                         centerY = { y -> foodCenters[food.id] = y },
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                         onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -323,7 +324,7 @@ private fun DietApp() {
                                     modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
                             }
                             items(loose, key = { it.id }) { food ->
-                                FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foods.associate { it.id to it.groupId }, groupCenters, foodCenters, listState, listViewport,
+                                FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodGroupIds, groupCenters, foodCenters, listState, listViewport,
                                     centerY = { y -> foodCenters[food.id] = y },
                                     onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                     onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -335,7 +336,7 @@ private fun DietApp() {
                         }
                     } else {
                         items(filtered, key = { it.id }) { food ->
-                            FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foods.associate { it.id to it.groupId }, groupCenters, foodCenters, listState, listViewport,
+                            FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodGroupIds, groupCenters, foodCenters, listState, listViewport,
                                 centerY = { y -> foodCenters[food.id] = y },
                                 onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                 onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
