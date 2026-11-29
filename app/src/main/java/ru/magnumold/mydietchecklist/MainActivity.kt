@@ -230,6 +230,9 @@ private fun DietApp() {
                             val groupFoods = filtered.filter { it.groupId == group.id }
                             if (query.isBlank() || groupFoods.isNotEmpty()) {
                                 item(key = "group-${group.id}") {
+                                    DisposableEffect(group.id) {
+                                        onDispose { groupCenters.remove(group.id) }
+                                    }
                                     Row(
                                         Modifier.fillMaxWidth().clickable {
                                             updateGroups(groups.map { if (it.id == group.id) it.copy(collapsed = !it.collapsed) else it })
