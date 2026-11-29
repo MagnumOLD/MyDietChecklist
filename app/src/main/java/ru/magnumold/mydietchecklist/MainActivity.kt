@@ -112,6 +112,7 @@ private fun DietApp() {
     var showGroups by remember { mutableStateOf(prefs.getBoolean("show_groups", true)) }
     var darkChoice by remember { mutableStateOf(prefs.getString("theme", "system") ?: "system") }
     var lastAddedGroup by remember { mutableStateOf<Long?>(null) }
+    var groupDeleteTarget by remember { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val uiScope = rememberCoroutineScope()
     val quickAddFocusRequester = remember { FocusRequester() }
@@ -226,7 +227,7 @@ private fun DietApp() {
                     if (showGroups) {
                         groups.forEach { group ->
                             val groupFoods = filtered.filter { it.groupId == group.id }
-                            if (groupFoods.isNotEmpty() || (query.isBlank() && foods.any { it.groupId == group.id })) {
+                            if (query.isBlank() || groupFoods.isNotEmpty()) {
                                 item(key = "group-${group.id}") {
                                     Row(
                                         Modifier.fillMaxWidth().clickable {
@@ -244,10 +245,18 @@ private fun DietApp() {
                                                     DropdownMenuItem(text = { Text("Переименовать") }, onClick = {
                                                         nameInput = group.name; editingId = group.id; dialog = "renameGroup"; groupMenu = false
                                                     })
-                                                    DropdownMenuItem(text = { Text("Удалить группу") }, onClick = {
-                                                        updateFoods(foods.map { if (it.groupId == group.id) it.copy(groupId = null) else it })
-                                                        updateGroups(groups.filterNot { it.id == group.id })
-                                                        if (lastAddedGroup == group.id) lastAddedGroup = null
+                                                    DropdownMenuItem(text = { Text("Переместить выше") }, enabled = groups.indexOfFirst { it.id == group.id } > 0, onClick = {
+                                                        val index = groups.indexOfFirst { it.id == group.id }
+                                                        if (index > 0) updateGroups(groups.toMutableList().apply { add(index - 1, removeAt(index)) })
+                                                        groupMenu = false
+                                                    })
+                                                    DropdownMenuItem(text = { Text("Переместить ниже") }, enabled = groups.indexOfFirst { it.id == group.id } >= 0 && groups.indexOfFirst { it.id == group.id } < groups.lastIndex, onClick = {
+                                                        val index = groups.indexOfFirst { it.id == group.id }
+                                                        if (index >= 0 && index < groups.lastIndex) updateGroups(groups.toMutableList().apply { add(index + 1, removeAt(index)) })
+                                                        groupMenu = false
+                                                    })
+                                                    DropdownMenuItem(text = { Text("Удалить группу…") }, onClick = {
+                                                        groupDeleteTarget = group.id
                                                         groupMenu = false
                                                     })
                                                 }
@@ -265,12 +274,13 @@ private fun DietApp() {
                             }
                             if (!group.collapsed || query.isNotBlank()) {
                                 items(groupFoods, key = { it.id }) { food ->
-                                    FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
+                                    FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodCenters, listState, listViewport,
                                         centerY = { y -> foodCenters[food.id] = y },
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                         onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                         onRename = { value -> updateFoods(foods.map { if (it.id == food.id) it.copy(name = value) else it }) },
                                         onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
+                                        onMoveToGroup = { groupId -> updateFoods(foods.map { if (it.id == food.id) it.copy(groupId = groupId) else it }) },
                                         onDelete = { deleteFood(food.id) })
                                 }
                             }
@@ -282,23 +292,25 @@ private fun DietApp() {
                                     modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
                             }
                             items(loose, key = { it.id }) { food ->
-                                FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
+                                FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodCenters, listState, listViewport,
                                     centerY = { y -> foodCenters[food.id] = y },
                                     onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                     onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                     onRename = { value -> updateFoods(foods.map { if (it.id == food.id) it.copy(name = value) else it }) },
                                     onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = null; dialog = "editFood" },
+                                    onMoveToGroup = { groupId -> updateFoods(foods.map { if (it.id == food.id) it.copy(groupId = groupId) else it }) },
                                     onDelete = { deleteFood(food.id) })
                             }
                         }
                     } else {
                         items(filtered, key = { it.id }) { food ->
-                            FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, foodCenters, listState, listViewport,
+                            FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodCenters, listState, listViewport,
                                 centerY = { y -> foodCenters[food.id] = y },
                                 onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                 onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
                                 onRename = { value -> updateFoods(foods.map { if (it.id == food.id) it.copy(name = value) else it }) },
                                 onEdit = { nameInput = food.name; editingId = food.id; selectedGroup = food.groupId; dialog = "editFood" },
+                                onMoveToGroup = { groupId -> updateFoods(foods.map { if (it.id == food.id) it.copy(groupId = groupId) else it }) },
                                 onDelete = { deleteFood(food.id) })
                         }
                     }
@@ -496,6 +508,36 @@ private fun DietApp() {
             }
         }
 
+        groupDeleteTarget?.let { targetId ->
+            val targetGroup = groups.firstOrNull { it.id == targetId }
+            if (targetGroup != null) {
+                AlertDialog(
+                    onDismissRequest = { groupDeleteTarget = null },
+                    title = { Text("Удалить группу «${targetGroup.name}»?") },
+                    text = { Text("Что сделать с продуктами внутри группы?") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            updateFoods(foods.filterNot { it.groupId == targetId })
+                            updateGroups(groups.filterNot { it.id == targetId })
+                            if (lastAddedGroup == targetId) lastAddedGroup = null
+                            groupDeleteTarget = null
+                        }) { Text("Удалить вместе с продуктами") }
+                    },
+                    dismissButton = {
+                        Row {
+                            TextButton(onClick = {
+                                updateFoods(foods.map { if (it.groupId == targetId) it.copy(groupId = null) else it })
+                                updateGroups(groups.filterNot { it.id == targetId })
+                                if (lastAddedGroup == targetId) lastAddedGroup = null
+                                groupDeleteTarget = null
+                            }) { Text("Оставить продукты") }
+                            TextButton(onClick = { groupDeleteTarget = null }) { Text("Отмена") }
+                        }
+                    }
+                )
+            } else groupDeleteTarget = null
+        }
+
         if (dialog.isNotEmpty() && dialog != "quickFood") {
             AlertDialog(
                 onDismissRequest = { dialog = "" },
@@ -560,6 +602,7 @@ private fun FoodRow(
     text: Color,
     muted: Color,
     divider: Color,
+    groups: List<FoodGroup>,
     foodCenters: MutableMap<Long, Float>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     listViewport: Pair<Float, Float>?,
@@ -568,9 +611,11 @@ private fun FoodRow(
     onStatus: (Int) -> Unit,
     onRename: (String) -> Unit,
     onEdit: () -> Unit,
+    onMoveToGroup: (Long?) -> Unit,
     onDelete: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
+    var moveMenu by remember { mutableStateOf(false) }
     var renaming by remember(food.id) { mutableStateOf(false) }
     var draftName by remember(food.id) { mutableStateOf(food.name) }
     var dragY by remember { mutableFloatStateOf(0f) }
@@ -654,7 +699,14 @@ private fun FoodRow(
                         Icon(Icons.Default.MoreVert, contentDescription = "Действия с продуктом", tint = muted)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Переместить в группу") }, onClick = { moveMenu = true; menu = false })
                         DropdownMenuItem(text = { Text("Удалить") }, onClick = { menu = false; onDelete() })
+                    }
+                    DropdownMenu(expanded = moveMenu, onDismissRequest = { moveMenu = false }) {
+                        DropdownMenuItem(text = { Text("Без группы") }, onClick = { onMoveToGroup(null); moveMenu = false })
+                        groups.forEach { group ->
+                            DropdownMenuItem(text = { Text(group.name) }, onClick = { onMoveToGroup(group.id); moveMenu = false })
+                        }
                     }
                 }
             }
