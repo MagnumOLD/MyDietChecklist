@@ -179,8 +179,8 @@ private fun DietApp() {
     fun moveFood(movingId: Long, targetId: Long, insertAfter: Boolean) {
         val moving = foods.firstOrNull { it.id == movingId } ?: return
         val target = foods.firstOrNull { it.id == targetId } ?: return
-        if (movingId == targetId) return
-        val updated = moving.copy(groupId = target.groupId)
+        if (movingId == targetId || moving.groupId != target.groupId) return
+        val updated = moving
         val reordered = foods.filterNot { it.id == movingId }.toMutableList()
         val targetIndex = reordered.indexOfFirst { it.id == targetId }
         if (targetIndex < 0) return
