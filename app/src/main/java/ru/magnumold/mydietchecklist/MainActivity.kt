@@ -127,6 +127,7 @@ private fun DietApp() {
     val muted = Color(0xFF8E8E93)
     val dividerColor = if (dark) Color(0xFF303238) else Color(0xFFE2E3E6)
     val foodCenters = remember { mutableStateMapOf<Long, Float>() }
+    val groupCenters = remember { mutableStateMapOf<Long, Float>() }
     val listState = rememberLazyListState()
     var listViewport by remember { mutableStateOf<Pair<Float, Float>?>(null) }
 
@@ -232,11 +233,36 @@ private fun DietApp() {
                                     Row(
                                         Modifier.fillMaxWidth().clickable {
                                             updateGroups(groups.map { if (it.id == group.id) it.copy(collapsed = !it.collapsed) else it })
-                                        }.padding(top = 14.dp, bottom = 7.dp),
+                                        }.padding(top = 14.dp, bottom = 7.dp)
+                                            .onGloballyPositioned { groupCenters[group.id] = it.boundsInRoot().center.y },
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         if (!readingMode) {
+                                            var groupDragY by remember { mutableFloatStateOf(0f) }
                                             var groupMenu by remember { mutableStateOf(false) }
+                                            Icon(Icons.Default.DragHandle, contentDescription = "Переместить группу", tint = muted,
+                                                modifier = Modifier.size(24.dp).pointerInput(group.id) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = { groupDragY = groupCenters[group.id] ?: 0f },
+                                                        onDragEnd = {},
+                                                        onDragCancel = {},
+                                                        onDrag = { change, amount ->
+                                                            change.consume()
+                                                            groupDragY += amount.y
+                                                            val ordered = groupCenters.entries.sortedBy { it.value }
+                                                            val currentIndex = ordered.indexOfFirst { it.key == group.id }
+                                                            if (currentIndex >= 0) {
+                                                                val currentY = ordered[currentIndex].value
+                                                                val next = if (groupDragY > currentY) ordered.getOrNull(currentIndex + 1) else ordered.getOrNull(currentIndex - 1)
+                                                                if (next != null && ((groupDragY > currentY && groupDragY > next.value) || (groupDragY < currentY && groupDragY < next.value))) {
+                                                                    val from = groups.indexOfFirst { it.id == group.id }
+                                                                    val to = groups.indexOfFirst { it.id == next.key }
+                                                                    if (from >= 0 && to >= 0 && from != to) updateGroups(groups.toMutableList().apply { add(to, removeAt(from)) })
+                                                                }
+                                                            }
+                                                        }
+                                                    )
+                                                })
                                             Box {
                                                 IconButton(onClick = { groupMenu = true }, modifier = Modifier.size(32.dp)) {
                                                     Icon(Icons.Default.MoreVert, contentDescription = "Действия группы", tint = muted)
@@ -274,7 +300,7 @@ private fun DietApp() {
                             }
                             if (!group.collapsed || query.isNotBlank()) {
                                 items(groupFoods, key = { it.id }) { food ->
-                                    FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodCenters, listState, listViewport,
+                                    FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, groupCenters, foodCenters, listState, listViewport,
                                         centerY = { y -> foodCenters[food.id] = y },
                                         onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                         onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -292,7 +318,7 @@ private fun DietApp() {
                                     modifier = Modifier.padding(top = 14.dp, bottom = 7.dp))
                             }
                             items(loose, key = { it.id }) { food ->
-                                FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodCenters, listState, listViewport,
+                                FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, groupCenters, foodCenters, listState, listViewport,
                                     centerY = { y -> foodCenters[food.id] = y },
                                     onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                     onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -304,7 +330,7 @@ private fun DietApp() {
                         }
                     } else {
                         items(filtered, key = { it.id }) { food ->
-                            FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, foodCenters, listState, listViewport,
+                            FoodRow(food, readingMode, !readingMode, sortingMode && !readingMode, dark, textColor, muted, dividerColor, groups, groupCenters, foodCenters, listState, listViewport,
                                 centerY = { y -> foodCenters[food.id] = y },
                                 onMove = { targetId, after -> moveFood(food.id, targetId, after) },
                                 onStatus = { status -> updateFoods(foods.map { if (it.id == food.id) it.copy(status = if (it.status == status) -1 else status) else it }) },
@@ -603,6 +629,7 @@ private fun FoodRow(
     muted: Color,
     divider: Color,
     groups: List<FoodGroup>,
+    groupCenters: Map<Long, Float>,
     foodCenters: MutableMap<Long, Float>,
     listState: androidx.compose.foundation.lazy.LazyListState,
     listViewport: Pair<Float, Float>?,
@@ -620,6 +647,7 @@ private fun FoodRow(
     var draftName by remember(food.id) { mutableStateOf(food.name) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var lastTarget by remember { mutableStateOf<Long?>(null) }
+    var dropGroupTarget by remember { mutableStateOf<Long?>(null) }
     val coroutineScope = rememberCoroutineScope()
 
     DisposableEffect(food.id) {
@@ -635,22 +663,34 @@ private fun FoodRow(
                             onDragStart = {
                                 dragY = foodCenters[food.id] ?: 0f
                                 lastTarget = food.id
+                                dropGroupTarget = null
                             },
-                            onDragEnd = { lastTarget = null },
-                            onDragCancel = { lastTarget = null },
+                            onDragEnd = {
+                                dropGroupTarget?.let { onMoveToGroup(it) }
+                                dropGroupTarget = null
+                                lastTarget = null
+                            },
+                            onDragCancel = { dropGroupTarget = null; lastTarget = null },
                             onDrag = { change, amount ->
                                 change.consume()
                                 dragY += amount.y
-                                val ordered = foodCenters.entries.sortedBy { it.value }
-                                val currentIndex = ordered.indexOfFirst { it.key == food.id }
-                                if (currentIndex >= 0) {
-                                    val currentCenter = ordered[currentIndex].value
-                                    val next = if (dragY > currentCenter) ordered.getOrNull(currentIndex + 1)
-                                               else ordered.getOrNull(currentIndex - 1)
-                                    if (next != null && next.key != lastTarget &&
-                                        ((dragY > currentCenter && dragY > next.value) || (dragY < currentCenter && dragY < next.value))) {
-                                        lastTarget = next.key
-                                        onMove(next.key, dragY > next.value)
+                                val nearestGroup = groupCenters.entries.minByOrNull { abs(it.value - dragY) }
+                                val groupTarget = nearestGroup?.takeIf { abs(it.value - dragY) < 44f }
+                                if (groupTarget != null) {
+                                    dropGroupTarget = groupTarget.key
+                                } else {
+                                    dropGroupTarget = null
+                                    val ordered = foodCenters.entries.sortedBy { it.value }
+                                    val currentIndex = ordered.indexOfFirst { it.key == food.id }
+                                    if (currentIndex >= 0) {
+                                        val currentCenter = ordered[currentIndex].value
+                                        val next = if (dragY > currentCenter) ordered.getOrNull(currentIndex + 1)
+                                                   else ordered.getOrNull(currentIndex - 1)
+                                        if (next != null && next.key != lastTarget &&
+                                            ((dragY > currentCenter && dragY > next.value) || (dragY < currentCenter && dragY < next.value))) {
+                                            lastTarget = next.key
+                                            onMove(next.key, dragY > next.value)
+                                        }
                                     }
                                 }
                                 listViewport?.let { (top, bottom) ->
