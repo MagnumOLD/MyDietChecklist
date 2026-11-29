@@ -241,31 +241,33 @@ private fun DietApp() {
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         if (!readingMode) {
-                                            var groupDragY by remember { mutableFloatStateOf(0f) }
                                             var groupMenu by remember { mutableStateOf(false) }
-                                            Icon(Icons.Default.DragHandle, contentDescription = "Переместить группу", tint = muted,
-                                                modifier = Modifier.size(24.dp).pointerInput(group.id) {
-                                                    detectDragGesturesAfterLongPress(
-                                                        onDragStart = { groupDragY = groupCenters[group.id] ?: 0f },
-                                                        onDragEnd = {},
-                                                        onDragCancel = {},
-                                                        onDrag = { change, amount ->
-                                                            change.consume()
-                                                            groupDragY += amount.y
-                                                            val ordered = groupCenters.entries.sortedBy { it.value }
-                                                            val currentIndex = ordered.indexOfFirst { it.key == group.id }
-                                                            if (currentIndex >= 0) {
-                                                                val currentY = ordered[currentIndex].value
-                                                                val next = if (groupDragY > currentY) ordered.getOrNull(currentIndex + 1) else ordered.getOrNull(currentIndex - 1)
-                                                                if (next != null && ((groupDragY > currentY && groupDragY > next.value) || (groupDragY < currentY && groupDragY < next.value))) {
-                                                                    val from = groups.indexOfFirst { it.id == group.id }
-                                                                    val to = groups.indexOfFirst { it.id == next.key }
-                                                                    if (from >= 0 && to >= 0 && from != to) updateGroups(groups.toMutableList().apply { add(to, removeAt(from)) })
+                                            if (sortingMode) {
+                                                var groupDragY by remember { mutableFloatStateOf(0f) }
+                                                Icon(Icons.Default.DragHandle, contentDescription = "Переместить группу", tint = muted,
+                                                    modifier = Modifier.size(24.dp).pointerInput(group.id) {
+                                                        detectDragGesturesAfterLongPress(
+                                                            onDragStart = { groupDragY = groupCenters[group.id] ?: 0f },
+                                                            onDragEnd = {},
+                                                            onDragCancel = {},
+                                                            onDrag = { change, amount ->
+                                                                change.consume()
+                                                                groupDragY += amount.y
+                                                                val ordered = groupCenters.entries.sortedBy { it.value }
+                                                                val currentIndex = ordered.indexOfFirst { it.key == group.id }
+                                                                if (currentIndex >= 0) {
+                                                                    val currentY = ordered[currentIndex].value
+                                                                    val next = if (groupDragY > currentY) ordered.getOrNull(currentIndex + 1) else ordered.getOrNull(currentIndex - 1)
+                                                                    if (next != null && ((groupDragY > currentY && groupDragY > next.value) || (groupDragY < currentY && groupDragY < next.value))) {
+                                                                        val from = groups.indexOfFirst { it.id == group.id }
+                                                                        val to = groups.indexOfFirst { it.id == next.key }
+                                                                        if (from >= 0 && to >= 0 && from != to) updateGroups(groups.toMutableList().apply { add(to, removeAt(from)) })
+                                                                    }
                                                                 }
                                                             }
-                                                        }
-                                                    )
-                                                })
+                                                        )
+                                                    })
+                                            }
                                             Box {
                                                 IconButton(onClick = { groupMenu = true }, modifier = Modifier.size(32.dp)) {
                                                     Icon(Icons.Default.MoreVert, contentDescription = "Действия группы", tint = muted)
