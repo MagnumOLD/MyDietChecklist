@@ -1,7 +1,10 @@
 name: Android APK
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "redesign/**" ]
+    paths:
+      - "app/**"
+      - ".github/workflows/android.yml"
   workflow_dispatch:
 permissions:
   contents: read
